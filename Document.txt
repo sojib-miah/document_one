@@ -87,9 +87,333 @@ ssh -T git@github-vacationplanner
 git ls-remote origin
 git fetch origin
 
+Database-কে utf8mb4 করুন
+phpMyAdmin-এর SQL Tab-এ নিচের SQL রান করুন:
+
+ALTER DATABASE avnewsbd_news
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+ALTER TABLE pathock_profiles
+CONVERT TO CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
 
 
+// PWA (Progressive Web App) create all process
 
+manifest.webmanifest তৈরি করুন
+public/manifest.webmanifest a nichar code bosbay
+
+{
+    "id": "/",
+    "name": "Your Website Name",
+    "short_name": "Your App",
+    "description": "Your website description",
+    "start_url": "/?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#ffffff",
+    "theme_color": "#0f766e",
+    "lang": "en",
+    "categories": ["business", "productivity"],
+    "icons": [
+        {
+            "src": "/pwa-icons/icon-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/pwa-icons/icon-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/pwa-icons/icon-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
+
+
+মূল layout বা HTML-এর <head>-এর মধ্যে নিচের কোড যুক্ত করুন।
+app.blade.php-এর <head>-এ:
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Your App">
+<link rel="apple-touch-icon" href="{{ asset('pwa-icons/apple-touch-icon.png') }}">
+
+Offline Page তৈরি করুন
+
+public/offline.html a nicher code bosbay
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f766e">
+    <title>You Are Offline</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        .offline-card {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            padding: 40px 25px;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0,0,0,.08);
+        }
+        .offline-icon {
+            font-size: 55px;
+            margin-bottom: 15px;
+        }
+        h1 {
+            color: #0f172a;
+        }
+        p {
+            color: #64748b;
+            line-height: 1.7;
+        }
+        button {
+            border: 0;
+            border-radius: 8px;
+            background: #0f766e;
+            color: white;
+            padding: 13px 25px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="offline-card">
+        <div class="offline-icon">📡</div>
+        <h1>You Are Offline!</h1>
+        <p>
+            It looks like your internet connection is unavailable.
+            Please check your connection and try again.
+        </p>
+        <button onclick="location.reload()">
+            Try Again
+        </button>
+    </div>
+</body>
+</html>
+
+
+Service Worker তৈরি করুন — সবচেয়ে গুরুত্বপূর্ণ অংশ
+
+public/sw.js a nicher code bosbay
+
+const CACHE_PREFIX = 'my-website-pwa-';
+const CACHE_NAME = CACHE_PREFIX + 'v1';
+
+const OFFLINE_URL = '/offline.html';
+
+const PRECACHE_ASSETS = [
+    OFFLINE_URL,
+    '/manifest.webmanifest',
+    '/pwa-icons/icon-192x192.png',
+    '/pwa-icons/icon-512x512.png',
+    '/pwa-icons/apple-touch-icon.png'
+];
+
+// 1. Install Event
+self.addEventListener('install', event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME).then(cache => {
+            return cache.addAll(PRECACHE_ASSETS);
+        })
+    );
+
+    self.skipWaiting();
+});
+
+
+// 2. Activate Event
+self.addEventListener('activate', event => {
+    event.waitUntil(
+        caches.keys().then(keys => {
+            return Promise.all(
+                keys
+                    .filter(key =>
+                        key.startsWith(CACHE_PREFIX) &&
+                        key !== CACHE_NAME
+                    )
+                    .map(key => caches.delete(key))
+            );
+        })
+    );
+
+    self.clients.claim();
+});
+
+
+// 3. Fetch Event
+self.addEventListener('fetch', event => {
+    const request = event.request;
+
+    // Only GET requests
+    if (request.method !== 'GET') {
+        return;
+    }
+
+    const url = new URL(request.url);
+
+    // Only same-origin requests
+    if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    // Never cache private or sensitive routes.
+    const excludedPaths = [
+        '/admin',
+        '/login',
+        '/logout',
+        '/register',
+        '/dashboard',
+        '/api',
+        '/sanctum'
+    ];
+
+    if (
+        excludedPaths.some(path =>
+            url.pathname === path ||
+            url.pathname.startsWith(path + '/')
+        )
+    ) {
+        return;
+    }
+
+    // Navigation: Network first, offline fallback.
+    if (request.mode === 'navigate') {
+        event.respondWith(
+            fetch(request).catch(() => {
+                return caches.match(OFFLINE_URL);
+            })
+        );
+
+        return;
+    }
+
+    // Static assets: Cache first, then network.
+    const isStaticAsset =
+        /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i
+            .test(url.pathname);
+
+    if (isStaticAsset) {
+        event.respondWith(
+            caches.match(request).then(cachedResponse => {
+
+                if (cachedResponse) {
+                    return cachedResponse;
+                }
+
+                return fetch(request).then(networkResponse => {
+
+                    if (
+                        networkResponse &&
+                        networkResponse.ok &&
+                        networkResponse.type === 'basic'
+                    ) {
+                        const responseToCache = networkResponse.clone();
+
+                        caches.open(CACHE_NAME).then(cache => {
+                            cache.put(request, responseToCache);
+                        });
+                    }
+
+                    return networkResponse;
+                });
+            })
+        );
+    }
+});
+
+
+Service Worker Register করুন
+
+public/js/pwa.js a nicher code bosbay
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+        try {
+            const registration = await navigator.serviceWorker.register('/sw.js', {
+                scope: '/'
+            });
+            console.log('PWA Service Worker registered:', registration.scope);
+        } catch (error) {
+            console.error('PWA Service Worker registration failed:', error);
+        }
+    });
+}
+
+Body শেষ হওয়ার আগে:
+
+<script src="{{ asset('js/pwa.js') }}"></script>
+
+///Website-এ Install App Button যুক্ত করুন
+
+<button id="installAppBtn" style="display:none;">
+    Install App
+</button>
+
+///JavaScript
+
+let deferredPrompt = null;
+const installButton = document.getElementById('installAppBtn');
+// Browser install event
+window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredPrompt = event;
+    if (installButton) {
+        installButton.style.display = 'inline-block';
+    }
+});
+// Install button click
+if (installButton) {
+    installButton.addEventListener('click', async () => {
+        if (!deferredPrompt) {
+            return;
+        }
+        deferredPrompt.prompt();
+        const choiceResult = await deferredPrompt.userChoice;
+        console.log('Install result:', choiceResult.outcome);
+        deferredPrompt = null;
+        installButton.style.display = 'none';
+    });
+}
+// App installed successfully
+window.addEventListener('appinstalled', () => {
+    console.log('PWA successfully installed!');
+    deferredPrompt = null;
+    if (installButton) {
+        installButton.style.display = 'none';
+    }
+});
 
 
 
