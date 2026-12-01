@@ -140,6 +140,13 @@ public/manifest.webmanifest a nichar code bosbay
 }
 
 
+// need create public/pwa-icons folder
+আপনার Website-এর Logo ব্যবহার করে নিচের সাইজগুলো তৈরি করুন:
+- icon-192x192.png — 192 × 192 px
+- icon-512x512.png — 512 × 512 px
+- apple-touch-icon.png — 180 × 180 px (iPhone/iPad-এর জন্য)
+
+
 মূল layout বা HTML-এর <head>-এর মধ্যে নিচের কোড যুক্ত করুন।
 app.blade.php-এর <head>-এ:
 
